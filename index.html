@@ -470,7 +470,8 @@
           latestPrice: e.latest_price,
           costTwd: e.cost_twd,
           currency: e.currency,
-          color: colorByGiver[e.picker] || '#334155'
+          color: colorByGiver[e.picker] || '#334155',
+          avatar: e.avatar
         })),
         valueHistory
       };
@@ -505,6 +506,28 @@
 
     function getGiverForReceiver(receiverId) {
       return contestData.participants.find(p => p.receiverId === receiverId);
+    }
+
+    // 大頭貼：有圖顯示圖，載入失敗時露出底層的首字圓標
+    function avatarHtml(p, sizeClass) {
+      const img = p.avatar
+        ? `<img src="${p.avatar}" alt="" class="absolute inset-0 w-full h-full object-cover" onerror="this.remove()">`
+        : '';
+      return `<span class="${sizeClass} monogram-circle relative overflow-hidden inline-flex items-center justify-center text-[10px] font-bold text-white shrink-0" style="background-color:${p.color};">${getMonogram(p.giver)}${img}</span>`;
+    }
+
+    // 走勢圖端點用（canvas 需先載入圖片）
+    const avatarImages = {};
+    function loadAvatarImages() {
+      contestData.participants.forEach(p => {
+        if (!p.avatar) return;
+        const img = new Image();
+        img.onload = () => {
+          avatarImages[p.id] = img;
+          if (raceChartObj) raceChartObj.draw();
+        };
+        img.src = p.avatar;
+      });
     }
 
     function getMonogram(name) {
@@ -754,9 +777,7 @@
           : 'background-color:#FFFFFF;border-color:#E2E2DD;color:#111111;';
         return `
           <button onclick="toggleFocus('${p.id}')" class="px-2 py-1 text-[11px] border flex items-center gap-1.5 hover:border-[#111111] transition-colors cursor-pointer" style="${activeStyle}">
-            <span class="w-4 h-4 monogram-circle inline-flex items-center justify-center text-[9px] font-bold text-white shrink-0" style="background-color:${p.color};">
-              ${getMonogram(p.giver)}
-            </span>
+            ${avatarHtml(p, 'w-6 h-6')}
             <span class="font-medium">${p.giver}</span>
           </button>
         `;
@@ -783,6 +804,7 @@
             val,
             color: ds.borderColor,
             monogram: ds.monogram,
+            avatarId: ds.avatarId,
             endName: ds.endName,
             ticker: ds.ticker,
             tag: ds.focusTag || ''
@@ -819,7 +841,7 @@
           }
         }
 
-        const r = 10;
+        const r = 12;
         const cx = chartArea.right + 18;
 
         ctx.save();
@@ -843,6 +865,16 @@
           ctx.font = '700 10px Inter, "Noto Sans TC", sans-serif';
           ctx.fillStyle = '#FFFFFF';
           ctx.fillText(item.monogram, cx, item.adjY + 0.5);
+
+          const avatar = avatarImages[item.avatarId];
+          if (avatar) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, item.adjY, r - 1.5, 0, Math.PI * 2); // 外圈保留線條顏色
+            ctx.clip();
+            ctx.drawImage(avatar, cx - r, item.adjY - r, r * 2, r * 2);
+            ctx.restore();
+          }
 
           // 端點名稱與報酬率
           const tx = cx + r + 7;
@@ -912,6 +944,7 @@
           ticker: r.ticker,
           endName: displayName,
           monogram: getMonogram(displayName),
+          avatarId: viewMode === 'giver' ? r.id : r.receiverId,
           pnlTwd: r.pnlTwd,
           isMuted,
           focusTag,
@@ -1019,9 +1052,7 @@
             <td class="py-3 px-4"><span class="${rankClass}">#${String(r.rank).padStart(2, '0')}</span></td>
             <td class="py-3 px-4 font-sans">
               <div class="flex items-center gap-2">
-                <span class="w-6 h-6 monogram-circle inline-flex items-center justify-center text-[10px] font-bold text-white shrink-0" style="background-color:${r.color};">
-                  ${getMonogram(r.giver)}
-                </span>
+                ${avatarHtml(r, 'w-8 h-8')}
                 <span class="${giverEmphasis}">${r.giver}</span>
                 <span class="text-[#7E7E78]">→</span>
                 <span class="${receiverEmphasis}">${r.receiverName}</span>
@@ -1059,9 +1090,7 @@
           <tr onclick="toggleFocus('${p.id}')" class="table-row cursor-pointer ${focusId === p.id ? 'is-focused' : ''}">
             <td class="py-2.5 px-4 font-sans">
               <div class="flex items-center gap-2">
-                <span class="w-5 h-5 monogram-circle inline-flex items-center justify-center text-[9px] font-bold text-white shrink-0" style="background-color:${p.color};">
-                  ${getMonogram(p.giver)}
-                </span>
+                ${avatarHtml(p, 'w-7 h-7')}
                 <span class="font-semibold text-[#111111]">${p.giver}</span>
               </div>
             </td>
@@ -1203,9 +1232,7 @@
             <span class="font-bold text-[#111111]">${r.ticker}</span>
           </div>
           <div class="flex items-center gap-2">
-            <span class="w-6 h-6 monogram-circle inline-flex items-center justify-center text-[10px] font-bold text-white shrink-0" style="background-color:${r.color};">
-              ${getMonogram(r.giver)}
-            </span>
+            ${avatarHtml(r, 'w-8 h-8')}
             <span class="font-bold text-[#111111] truncate">${r.giver}</span>
             <span class="text-[#E54800] font-bold">→</span>
             <span class="font-medium text-[#52524E] truncate">${r.receiverName}</span>
@@ -1274,6 +1301,7 @@
     window.addEventListener('DOMContentLoaded', async () => {
       await loadContestData();
       renderAll();
+      loadAvatarImages();
     });
   </script>
 </body>
