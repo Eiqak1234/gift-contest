@@ -214,7 +214,7 @@
             02 / NORMALIZED RACE CHART
           </div>
           <h2 class="text-base font-bold tracking-tight text-[#111111] mt-0.5">
-            歸一化績效賽道圖（累積報酬率 %）
+            歸一化績效賽道圖（台幣報酬率 %）
           </h2>
           <p id="chartSubtitle" class="text-xs text-[#52524E] mt-0.5">
             基準 0.00% 以虛線標示。點擊下方任一參賽者徽章或排行榜列，即可進入個人雙線聚焦（實線：送出 / 虛線：收到）。
@@ -266,7 +266,8 @@
               <th class="py-3 px-4 text-right font-semibold sortable-th" onclick="sortLeaderboard('qty')">數量 <span id="sort-qty"></span></th>
               <th class="py-3 px-4 text-right font-semibold sortable-th" onclick="sortLeaderboard('entryPrice')">Day 1 基準價 <span id="sort-entryPrice"></span></th>
               <th class="py-3 px-4 text-right font-semibold sortable-th" onclick="sortLeaderboard('latestPrice')">最新快照價 <span id="sort-latestPrice"></span></th>
-              <th class="py-3 px-4 text-right font-semibold sortable-th" onclick="sortLeaderboard('returnPct')">累積報酬率 <span id="sort-returnPct"></span></th>
+              <th class="py-3 px-4 text-right font-semibold sortable-th" onclick="sortLeaderboard('pnlTwd')">台幣損益 <span id="sort-pnlTwd"></span></th>
+              <th class="py-3 px-4 text-right font-semibold sortable-th" onclick="sortLeaderboard('returnPct')">台幣報酬率 <span id="sort-returnPct"></span></th>
               <th class="py-3 px-4 text-right font-semibold sortable-th" onclick="sortLeaderboard('valueTwd')">等值現值 (TWD) <span id="sort-valueTwd"></span></th>
               <th class="py-3 px-4 text-right font-semibold sortable-th" onclick="sortLeaderboard('maxDD')">最大回撤 (MDD) <span id="sort-maxDD"></span></th>
             </tr>
@@ -290,7 +291,7 @@
           </h2>
         </div>
         <div class="text-xs text-[#52524E]">
-          淨差值（Spread）＝ 收到報酬率 − 送出報酬率（正數代表收禮表現優於送禮）
+          淨差值（Spread）＝ 收到台幣損益 − 送出台幣損益（正數代表收禮表現優於送禮）
         </div>
       </div>
 
@@ -300,10 +301,10 @@
             <tr class="border-b border-[#111111] bg-[#F6F6F3] text-[11px] uppercase tracking-wider text-[#52524E]">
               <th class="py-3 px-4 font-semibold">參賽者</th>
               <th class="py-3 px-4 font-semibold">送出標的 (Give)</th>
-              <th class="py-3 px-4 text-right font-semibold">送出報酬</th>
+              <th class="py-3 px-4 text-right font-semibold">送出損益</th>
               <th class="py-3 px-4 font-semibold">送給</th>
               <th class="py-3 px-4 font-semibold border-l border-[#E2E2DD]">收到標的 (Get)</th>
-              <th class="py-3 px-4 text-right font-semibold">收到報酬</th>
+              <th class="py-3 px-4 text-right font-semibold">收到損益</th>
               <th class="py-3 px-4 font-semibold">來源</th>
               <th class="py-3 px-4 text-right font-semibold border-l border-[#E2E2DD]">淨差值 (Spread)</th>
             </tr>
@@ -343,7 +344,7 @@
       <!-- Tab 2: 風險報酬分佈 -->
       <div id="tabPanel-scatter" class="hidden p-4 sm:p-6">
         <div class="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 mb-4">
-          <h3 class="text-sm font-bold text-[#111111]">風險報酬分佈圖（X 軸：最大回撤 MDD %，Y 軸：累積報酬率 %）</h3>
+          <h3 class="text-sm font-bold text-[#111111]">風險報酬分佈圖（X 軸：最大回撤 MDD %，Y 軸：台幣報酬率 %）</h3>
           <span class="text-xs font-mono-num text-[#7E7E78]">右上角代表高報酬且低回撤</span>
         </div>
         <div class="relative w-full h-[360px]">
@@ -386,7 +387,8 @@
       contestEnd: '2027-12-28',
       lastUpdated: '2026-12-28 04:00 (UTC+8)',
       isBaselineOnly: true,
-      fxRate: 32.50,
+      fxRate: 33.073,
+      baseFx: { TWD: 1, USDT: 33.073, USDC: 33.073, HKD: 4.2193 }, // 2026-12-28 收盤匯率
       dates: ['2026-12-28'],
       participants: [
         { id: 'mal',            giver: 'Mal',            receiverId: 'moonlit',        ticker: 'PEPE',       qty: 82732852, entryPrice: 0.000003747, currency: 'USDT', color: '#E54800' },
@@ -441,12 +443,15 @@
       const colorByGiver = {};
       DEFAULT_SEED_DATA.participants.forEach(p => { colorByGiver[p.giver] = p.color; });
 
+      if (state.entries.some(e => !(e.cost_twd > 0))) throw new Error('state.json 尚無台幣成本，請先執行一次 Daily Snapshot');
+
+      // 台幣現值序列（成本 + 損益）
       const history = state.history || [];
-      const priceHistory = {};
+      const valueHistory = {};
       state.entries.forEach(e => {
-        const series = history.map(h => e.base_price * (1 + ((h.returns || {})[e.id] || 0) / 100));
-        if (series.length) series[series.length - 1] = e.latest_price;
-        priceHistory[e.id] = series.length ? series : [e.latest_price];
+        const series = history.map(h => e.cost_twd + ((h.pnl_twd || {})[e.id] || 0));
+        if (series.length) series[series.length - 1] = e.value_twd;
+        valueHistory[e.id] = series.length ? series : [e.value_twd];
       });
 
       return {
@@ -454,7 +459,6 @@
         lastUpdated: `${state.last_updated} (UTC+8)`,
         day: state.day,
         fxRate: state.usd_twd,
-        hkdRate: state.hkd_twd,
         dates: history.length ? history.map(h => h.date) : [state.start_date],
         participants: state.entries.map(e => ({
           id: e.id,
@@ -463,10 +467,12 @@
           ticker: e.symbol,
           qty: e.qty,
           entryPrice: e.base_price,
+          latestPrice: e.latest_price,
+          costTwd: e.cost_twd,
           currency: e.currency,
           color: colorByGiver[e.picker] || '#334155'
         })),
-        priceHistory
+        valueHistory
       };
     }
 
@@ -522,6 +528,7 @@
 
     function formatPct(val, showSign = true) {
       if (val === null || val === undefined || isNaN(val)) return '--';
+      if (Math.abs(val) < 0.005) val = 0;
       const sign = showSign && val > 0 ? '+' : '';
       return `${sign}${val.toFixed(2)}%`;
     }
@@ -531,6 +538,12 @@
       return `NT$ ${Math.round(val).toLocaleString('en-US')}`;
     }
 
+    function formatPnl(val) {
+      if (val === null || val === undefined || isNaN(val)) return '--';
+      const n = Math.round(val);
+      return `${n > 0 ? '+' : (n < 0 ? '-' : '')}NT$ ${Math.abs(n).toLocaleString('en-US')}`;
+    }
+
     function computeMetrics() {
       const dates = contestData.dates || ['2026-12-28'];
       const lastIdx = dates.length - 1;
@@ -538,22 +551,21 @@
 
       const rows = contestData.participants.map(p => {
         const receiver = getParticipant(p.receiverId);
-        const series = (contestData.priceHistory && contestData.priceHistory[p.id]) || [p.entryPrice];
-        const latestPrice = series[lastIdx] !== undefined ? series[lastIdx] : p.entryPrice;
-        const returnPct = p.entryPrice > 0 ? ((latestPrice - p.entryPrice) / p.entryPrice) * 100 : 0;
+        const costTwd = p.costTwd || p.entryPrice * p.qty * DEFAULT_SEED_DATA.baseFx[p.currency];
+        const series = (contestData.valueHistory && contestData.valueHistory[p.id]) || [costTwd];
+        const latestPrice = p.latestPrice !== undefined ? p.latestPrice : p.entryPrice;
+        const valueTwd = series[series.length - 1];
+        const pnlTwd = valueTwd - costTwd;
+        const returnPct = (pnlTwd / costTwd) * 100;
 
-        // 最大回撤 (MDD)
-        let peak = p.entryPrice;
+        // 最大回撤 (MDD)，以台幣現值計
+        let peak = costTwd;
         let maxDD = 0;
-        series.forEach(price => {
-          if (price > peak) peak = price;
-          const dd = peak > 0 ? ((price - peak) / peak) * 100 : 0;
+        series.forEach(v => {
+          if (v > peak) peak = v;
+          const dd = ((v - peak) / peak) * 100;
           if (dd < maxDD) maxDD = dd;
         });
-
-        const rawVal = latestPrice * p.qty;
-        const rate = p.currency === 'TWD' ? 1 : (p.currency === 'HKD' ? (contestData.hkdRate || 4.18) : fx);
-        const valueTwd = rawVal * rate;
 
         return {
           ...p,
@@ -563,15 +575,17 @@
           returnPct,
           maxDD,
           valueTwd,
+          costTwd,
+          pnlTwd,
           rank: 1
         };
       });
 
-      // 依報酬率排名（若報酬率相同則並列第 1 名或同分同名次）
-      const sortedForRank = [...rows].sort((a, b) => b.returnPct - a.returnPct);
+      // 依台幣損益排名（若損益相同則並列第 1 名或同分同名次）
+      const sortedForRank = [...rows].sort((a, b) => b.pnlTwd - a.pnlTwd);
       let currentRank = 1;
       sortedForRank.forEach((r, idx) => {
-        if (idx > 0 && Math.abs(r.returnPct - sortedForRank[idx - 1].returnPct) > 1e-9) {
+        if (idx > 0 && Math.abs(r.pnlTwd - sortedForRank[idx - 1].pnlTwd) > 1e-9) {
           currentRank = idx + 1;
         }
         r.rank = currentRank;
@@ -585,13 +599,13 @@
         const giveRow = byId[p.id];
         const giverOfMe = getGiverForReceiver(p.id);
         const getRow = giverOfMe ? byId[giverOfMe.id] : null;
-        const spread = getRow ? (getRow.returnPct - giveRow.returnPct) : 0;
-        const philScore = getRow ? (giveRow.returnPct - getRow.returnPct) : 0;
+        const spread = getRow ? (getRow.pnlTwd - giveRow.pnlTwd) : 0;
+        const philScore = getRow ? (giveRow.pnlTwd - getRow.pnlTwd) : 0;
         return { participant: p, giveRow, getRow, spread, philScore };
       });
 
       // 檢查是否全部皆為 0%（Day 1 基準）
-      const allZero = rows.every(r => Math.abs(r.returnPct) < 1e-9);
+      const allZero = rows.every(r => Math.abs(r.pnlTwd) < 1e-9);
 
       return { rows, sortedForRank, byId, matrix, allZero, dayCount: contestData.day || dates.length, dates, fx };
     }
@@ -635,7 +649,7 @@
       const { sortedForRank, matrix, allZero } = metrics;
       const best = sortedForRank[0];
       const worst = sortedForRank[sortedForRank.length - 1];
-      const highestVal = [...sortedForRank].sort((a, b) => b.valueTwd - a.valueTwd)[0];
+      const highestVal = [...sortedForRank].sort((a, b) => b.pnlTwd - a.pnlTwd)[0];
       const topPhil = [...matrix].sort((a, b) => b.philScore - a.philScore)[0];
 
       document.getElementById('highlightsMeta').textContent = allZero
@@ -647,47 +661,47 @@
         <!-- 最強眼光 -->
         <div class="swiss-card border-t-[3px] border-t-[#E54800] p-4 flex flex-col justify-between">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-bold tracking-wider text-[#E54800]">最強眼光（報酬冠軍）</span>
+            <span class="text-[11px] font-bold tracking-wider text-[#E54800]">最強眼光（台幣損益冠軍）</span>
             <span class="font-mono-num text-[10px] text-[#7E7E78]">${allZero ? '並列第 1' : '#01'}</span>
           </div>
           <div class="mt-2.5 flex items-baseline justify-between gap-2">
             <span class="text-lg font-extrabold text-[#111111] truncate">${allZero ? '全員並列' : best.ticker}</span>
             <span class="font-mono-num text-xl font-bold ${best.returnPct > 0 ? 'text-[#0D7A3F]' : (best.returnPct < 0 ? 'text-[#C81E1E]' : 'text-[#111111]')}">
-              ${formatPct(best.returnPct)}
+              ${formatPnl(best.pnlTwd)}
             </span>
           </div>
           <div class="mt-2.5 pt-2 border-t border-[#E2E2DD] text-[11px] text-[#52524E] truncate">
-            ${allZero ? '基準起跑線：12 檔標的皆為 0.00%' : `${best.giver} → ${best.receiverName}`}
+            ${allZero ? '基準起跑線：12 檔標的皆為 0.00%' : `${best.giver} → ${best.receiverName}｜${formatPct(best.returnPct)}`}
           </div>
         </div>
 
         <!-- 毒藥禮物 -->
         <div class="swiss-card border-t-[3px] border-t-[#111111] p-4 flex flex-col justify-between">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-bold tracking-wider text-[#111111]">毒藥禮物（報酬墊底）</span>
+            <span class="text-[11px] font-bold tracking-wider text-[#111111]">毒藥禮物（台幣損益墊底）</span>
             <span class="font-mono-num text-[10px] text-[#7E7E78]">${allZero ? '並列第 1' : '#12'}</span>
           </div>
           <div class="mt-2.5 flex items-baseline justify-between gap-2">
             <span class="text-lg font-extrabold text-[#111111] truncate">${allZero ? '全員並列' : worst.ticker}</span>
             <span class="font-mono-num text-xl font-bold ${worst.returnPct < 0 ? 'text-[#C81E1E]' : (worst.returnPct > 0 ? 'text-[#0D7A3F]' : 'text-[#111111]')}">
-              ${formatPct(worst.returnPct)}
+              ${formatPnl(worst.pnlTwd)}
             </span>
           </div>
           <div class="mt-2.5 pt-2 border-t border-[#E2E2DD] text-[11px] text-[#52524E] truncate">
-            ${allZero ? '尚無落後標的，待 04:00 快照更新' : `${worst.giver} → ${worst.receiverName}`}
+            ${allZero ? '尚無落後標的，待 04:00 快照更新' : `${worst.giver} → ${worst.receiverName}｜${formatPct(worst.returnPct)}`}
           </div>
         </div>
 
         <!-- 最大贏家 -->
         <div class="swiss-card border-t-[3px] border-t-[#111111] p-4 flex flex-col justify-between">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-bold tracking-wider text-[#111111]">最大贏家（最高現值）</span>
+            <span class="text-[11px] font-bold tracking-wider text-[#111111]">最大贏家（收到損益最高）</span>
             <span class="font-mono-num text-[10px] text-[#7E7E78]">TWD</span>
           </div>
           <div class="mt-2.5 flex items-baseline justify-between gap-2">
             <span class="text-lg font-extrabold text-[#111111] truncate">${highestVal.receiverName}</span>
             <span class="font-mono-num text-lg font-bold text-[#111111]">
-              ${formatTwd(highestVal.valueTwd)}
+              ${formatPnl(highestVal.pnlTwd)}
             </span>
           </div>
           <div class="mt-2.5 pt-2 border-t border-[#E2E2DD] text-[11px] text-[#52524E] truncate">
@@ -704,11 +718,11 @@
           <div class="mt-2.5 flex items-baseline justify-between gap-2">
             <span class="text-lg font-extrabold text-[#111111] truncate">${allZero ? '尚無差異' : topPhil.participant.giver}</span>
             <span class="font-mono-num text-xl font-bold ${topPhil.philScore > 0 ? 'text-[#E54800]' : 'text-[#111111]'}">
-              ${formatPct(topPhil.philScore)}
+              ${formatPnl(topPhil.philScore)}
             </span>
           </div>
           <div class="mt-2.5 pt-2 border-t border-[#E2E2DD] text-[11px] text-[#52524E] truncate">
-            ${allZero ? '所有成員差值均為 0.00%' : `送出 ${formatPct(topPhil.giveRow.returnPct)} / 收到 ${formatPct(topPhil.getRow.returnPct)}`}
+            ${allZero ? '所有成員差值均為 0.00%' : `送出 ${formatPnl(topPhil.giveRow.pnlTwd)} / 收到 ${formatPnl(topPhil.getRow.pnlTwd)}`}
           </div>
         </div>
       `;
@@ -874,7 +888,7 @@
       const giverOfFocused = focusId ? getGiverForReceiver(focusId) : null;
 
       const datasets = metrics.rows.map(r => {
-        const data = r.series.map(p => Number((((p - r.entryPrice) / r.entryPrice) * 100).toFixed(2)));
+        const data = r.series.map(p => Number((((p - r.costTwd) / r.costTwd) * 100).toFixed(2)));
 
         let isMuted = false;
         let isDashed = false;
@@ -898,7 +912,7 @@
           ticker: r.ticker,
           endName: displayName,
           monogram: getMonogram(displayName),
-          valueTwd: r.valueTwd,
+          pnlTwd: r.pnlTwd,
           isMuted,
           focusTag,
           data,
@@ -936,7 +950,7 @@
               cornerRadius: 0,
               itemSort: (a, b) => b.raw - a.raw,
               callbacks: {
-                label: c => ` ${c.dataset.label}｜${formatPct(c.raw)}｜${formatTwd(c.dataset.valueTwd)}`
+                label: c => ` ${c.dataset.label}｜${formatPct(c.raw)}｜${formatPnl(c.dataset.pnlTwd)}`
               }
             }
           },
@@ -976,7 +990,7 @@
     }
 
     function renderLeaderboard(metrics) {
-      ['rank', 'ticker', 'qty', 'entryPrice', 'latestPrice', 'returnPct', 'valueTwd', 'maxDD'].forEach(k => {
+      ['rank', 'ticker', 'qty', 'entryPrice', 'latestPrice', 'pnlTwd', 'returnPct', 'valueTwd', 'maxDD'].forEach(k => {
         const el = document.getElementById(`sort-${k}`);
         if (el) el.textContent = sortKey === k ? (sortDir === 'asc' ? '↑' : '↓') : '';
       });
@@ -1021,6 +1035,7 @@
             <td class="py-3 px-4 text-right text-[#111111]">
               ${formatPrice(r.latestPrice)} <span class="text-[10px] text-[#7E7E78]">${r.currency}</span>
             </td>
+            <td class="py-3 px-4 text-right font-bold ${retClass}">${formatPnl(r.pnlTwd)}</td>
             <td class="py-3 px-4 text-right font-bold ${retClass}">${formatPct(r.returnPct)}</td>
             <td class="py-3 px-4 text-right font-semibold text-[#111111]">${formatTwd(r.valueTwd)}</td>
             <td class="py-3 px-4 text-right ${r.maxDD < 0 ? 'text-[#C81E1E]' : 'text-[#52524E]'}">${formatPct(r.maxDD, false)}</td>
@@ -1051,12 +1066,12 @@
               </div>
             </td>
             <td class="py-2.5 px-4 font-sans font-semibold text-[#111111]">${giveRow.ticker}</td>
-            <td class="py-2.5 px-4 text-right font-semibold ${giveCls}">${formatPct(giveRow.returnPct)}</td>
+            <td class="py-2.5 px-4 text-right font-semibold ${giveCls}">${formatPnl(giveRow.pnlTwd)}</td>
             <td class="py-2.5 px-4 font-sans text-[#52524E]">${giveRow.receiverName}</td>
             <td class="py-2.5 px-4 font-sans font-semibold text-[#111111] border-l border-[#E2E2DD]">${getRow.ticker}</td>
-            <td class="py-2.5 px-4 text-right font-semibold ${getCls}">${formatPct(getRow.returnPct)}</td>
+            <td class="py-2.5 px-4 text-right font-semibold ${getCls}">${formatPnl(getRow.pnlTwd)}</td>
             <td class="py-2.5 px-4 font-sans text-[#52524E]">${getRow.giver}</td>
-            <td class="py-2.5 px-4 text-right font-bold border-l border-[#E2E2DD] ${spreadCls}">${formatPct(spread)}</td>
+            <td class="py-2.5 px-4 text-right font-bold border-l border-[#E2E2DD] ${spreadCls}">${formatPnl(spread)}</td>
           </tr>
         `;
       }).join('');
@@ -1077,8 +1092,8 @@
 
       for (let i = 0; i < dates.length; i++) {
         const snapshot = metrics.rows.map(r => {
-          const p = r.series[i] !== undefined ? r.series[i] : r.entryPrice;
-          const ret = r.entryPrice > 0 ? (p - r.entryPrice) / r.entryPrice : 0;
+          const p = r.series[i] !== undefined ? r.series[i] : r.costTwd;
+          const ret = p - r.costTwd; // 台幣損益
           return { id: r.id, ret };
         }).sort((a, b) => b.ret - a.ret);
 
@@ -1168,7 +1183,7 @@
               ticks: { font: { family: 'JetBrains Mono', size: 10 }, callback: v => `${v}%` }
             },
             y: {
-              title: { display: true, text: '累積報酬率 (%)', font: { family: 'Noto Sans TC', size: 11 } },
+              title: { display: true, text: '台幣報酬率 (%)', font: { family: 'Noto Sans TC', size: 11 } },
               suggestedMin: -5,
               suggestedMax: 5,
               grid: { color: '#E2E2DD' },
@@ -1198,7 +1213,7 @@
           <div class="pt-2 border-t border-[#E2E2DD] flex items-center justify-between font-mono-num text-[11px]">
             <span class="text-[#7E7E78]">基準 ${formatPrice(r.entryPrice)} ${r.currency}</span>
             <span class="${r.returnPct > 0 ? 'text-[#0D7A3F]' : (r.returnPct < 0 ? 'text-[#C81E1E]' : 'text-[#111111]')} font-bold">
-              ${formatPct(r.returnPct)}
+              ${formatPnl(r.pnlTwd)}
             </span>
           </div>
         </button>

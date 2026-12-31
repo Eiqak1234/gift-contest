@@ -10,6 +10,8 @@ import requests
 ROOT = Path(__file__).resolve().parent.parent
 DATA_PATH = ROOT / "data" / "state.json"
 START_DATE = datetime.date(2026, 12, 28)
+# Day 1（2026-12-28）收盤匯率，台幣成本的固定基準；來源 Investing.com
+BASE_FX = {"TWD": 1.0, "USD": 33.073, "HKD": 4.2193}
 DISCORD_WEBHOOK = os.getenv("DISCORD_WEBHOOK", "")
 
 SEED_ENTRIES: list[dict[str, Any]] = [
@@ -44,11 +46,11 @@ def build_initial_state() -> dict[str, Any]:
     return {
         "start_date": START_DATE.isoformat(),
         "day": 1,
-        "usd_twd": 32.5,
-        "hkd_twd": 4.18,
+        "usd_twd": BASE_FX["USD"],
+        "hkd_twd": BASE_FX["HKD"],
         "last_updated": "2026-12-28 04:00:00",
         "entries": entries,
-        "history": [{"date": START_DATE.isoformat(), "day": 1, "returns": {e["id"]: 0.0 for e in entries}}],
+        "history": [{"date": START_DATE.isoformat(), "day": 1, "returns": {e["id"]: 0.0 for e in entries}, "pnl_twd": {e["id"]: 0.0 for e in entries}}],
     }
 
 
@@ -67,6 +69,27 @@ def save_state(state: dict[str, Any]) -> None:
     with tmp.open("w", encoding="utf-8") as f:
         json.dump(state, f, ensure_ascii=False, indent=2)
     tmp.replace(DATA_PATH)
+
+
+def cost_twd(entry: dict[str, Any]) -> float:
+    return float(entry["qty"]) * float(entry["base_price"]) * BASE_FX[entry["currency"]]
+
+
+def migrate_history_to_twd(state: dict[str, Any]) -> None:
+    """舊快照的 returns 是原幣報酬率；以該次快照匯率（仍存在 state 內）換算成台幣，只會執行一次。"""
+    fx = {"TWD": 1.0, "USD": float(state["usd_twd"]), "HKD": float(state["hkd_twd"])}
+    for row in state.get("history", []):
+        if "pnl_twd" in row:
+            continue
+        is_base = row["date"] == START_DATE.isoformat()
+        row["pnl_twd"] = {}
+        for e in state["entries"]:
+            ratio = 1.0 if is_base else fx[e["currency"]] / BASE_FX[e["currency"]]
+            ret = ((1 + row["returns"].get(e["id"], 0.0) / 100) * ratio - 1) * 100
+            row["returns"][e["id"]] = round(ret, 2)
+            row["pnl_twd"][e["id"]] = round(cost_twd(e) * ret / 100, 2)
+            e["peak_return_pct"] = round(max(0.0, ret), 2)
+            e["mdd_pct"] = round(min(0.0, ret), 2)
 
 
 def sync_seed_fields(state: dict[str, Any]) -> None:
@@ -125,14 +148,18 @@ def fetch_price(entry: dict[str, Any]) -> float | None:
 
 
 def find_philanthropist(state: dict[str, Any]) -> tuple[str, float] | None:
-    # 送收差 = 自己送出的標的報酬 - 自己收到的標的報酬
-    received = {e["receiver"]: e["return_pct"] for e in state["entries"]}
+    # 送收差（台幣）= 自己送出的標的損益 - 自己收到的標的損益
+    received = {e["receiver"]: e["pnl_twd"] for e in state["entries"]}
     spreads = [
-        (e["picker"], e["return_pct"] - received[e["picker"]])
+        (e["picker"], e["pnl_twd"] - received[e["picker"]])
         for e in state["entries"]
         if e["picker"] in received
     ]
     return max(spreads, key=lambda x: x[1]) if spreads else None
+
+
+def fmt_result(entry: dict[str, Any]) -> str:
+    return f"NT$ {entry['pnl_twd']:+,.0f}，{entry['return_pct']:+.2f}%"
 
 
 def push_discord(state: dict[str, Any]) -> None:
@@ -140,15 +167,15 @@ def push_discord(state: dict[str, Any]) -> None:
         print("[WARN] 未設定 DISCORD_WEBHOOK，略過戰報")
         return
     philanthropist = find_philanthropist(state)
-    ranked = sorted(state["entries"], key=lambda e: e["return_pct"], reverse=True)
-    lines = [f"**Day {state['day']} / 365 戰報**（{state['last_updated']}）"]
+    ranked = sorted(state["entries"], key=lambda e: e["pnl_twd"], reverse=True)
+    lines = [f"**Day {state['day']} / 365 戰報｜台幣損益**（{state['last_updated']}）"]
     for i, e in enumerate(ranked[:3], start=1):
-        lines.append(f"#{i} {e['symbol']} ({e['return_pct']:+.2f}%)｜{e['picker']} → {e['receiver']}")
+        lines.append(f"#{i} {e['symbol']} ({fmt_result(e)})｜{e['picker']} → {e['receiver']}")
     bottom = ranked[-1]
-    lines.append(f"毒藥王：{bottom['symbol']} ({bottom['return_pct']:+.2f}%)｜{bottom['picker']} → {bottom['receiver']}")
+    lines.append(f"毒藥王：{bottom['symbol']} ({fmt_result(bottom)})｜{bottom['picker']} → {bottom['receiver']}")
     if philanthropist:
-        lines.append(f"最大慈善家：{philanthropist[0]} (送收差 {philanthropist[1]:+.2f}%)")
-    stale = [e["symbol"] for e in state["entries"] if e.get("stale")]
+        lines.append(f"最大慈善家：{philanthropist[0]} (送收差 NT$ {philanthropist[1]:+,.0f})")
+    stale = [e["symbol"] for e in state["entries"] if e.get("stale")] + (["匯率"] if state.get("fx_stale") else [])
     if stale:
         lines.append(f"⚠ 本次抓價失敗、沿用舊價：{'、'.join(stale)}")
     try:
@@ -162,8 +189,12 @@ def push_discord(state: dict[str, Any]) -> None:
 def main() -> None:
     state = load_state()
     sync_seed_fields(state)
-    usd_twd = fetch_yahoo_price("USDTWD=X") or float(state.get("usd_twd", 32.5))
-    hkd_twd = fetch_yahoo_price("HKDTWD=X") or float(state.get("hkd_twd", 4.18))
+    migrate_history_to_twd(state)
+    usd_quote, hkd_quote = fetch_yahoo_price("USDTWD=X"), fetch_yahoo_price("HKDTWD=X")
+    usd_twd = usd_quote or float(state["usd_twd"])
+    hkd_twd = hkd_quote or float(state["hkd_twd"])
+    state["fx_stale"] = not (usd_quote and hkd_quote)
+    fx_now = {"TWD": 1.0, "USD": usd_twd, "HKD": hkd_twd}
     state["usd_twd"] = round(usd_twd, 4)
     state["hkd_twd"] = round(hkd_twd, 4)
 
@@ -175,16 +206,19 @@ def main() -> None:
         print(f"[{'STALE' if entry['stale'] else 'OK'}] {entry['ticker']} {entry['latest_price']}")
 
     for entry in state["entries"]:
-        base = float(entry["base_price"])
-        latest = float(entry["latest_price"])
-        ret = ((latest - base) / base * 100.0) if base > 0 else 0.0
+        # 成本用 Day 1 匯率、現值用當日匯率，損益同時含標的漲跌與匯差
+        cost = cost_twd(entry)
+        value = float(entry["qty"]) * float(entry["latest_price"]) * fx_now[entry["currency"]]
+        pnl = value - cost
+        ret = pnl / cost * 100.0 if cost > 0 else 0.0
         peak = max(float(entry.get("peak_return_pct", 0.0)), ret)
         dd = min(float(entry.get("mdd_pct", 0.0)), ret - peak)
-        fx = 1.0 if entry.get("currency") == "TWD" else (hkd_twd if entry.get("currency") == "HKD" else usd_twd)
         entry["return_pct"] = round(ret, 2)
         entry["peak_return_pct"] = round(peak, 2)
         entry["mdd_pct"] = round(dd, 2)
-        entry["value_twd"] = round(float(entry.get("qty", 0.0)) * latest * fx, 2)
+        entry["value_twd"] = round(value, 2)
+        entry["cost_twd"] = round(cost, 2)
+        entry["pnl_twd"] = round(pnl, 2)
 
     now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8)))
     today = now.date()
@@ -192,12 +226,14 @@ def main() -> None:
     state["last_updated"] = now.strftime("%Y-%m-%d %H:%M:%S")
 
     snap = {e["id"]: e["return_pct"] for e in state["entries"]}
+    pnl_snap = {e["id"]: e["pnl_twd"] for e in state["entries"]}
     history = state.setdefault("history", [])
     if history and history[-1]["date"] == today.isoformat():
         history[-1]["returns"] = snap
+        history[-1]["pnl_twd"] = pnl_snap
         history[-1]["day"] = state["day"]
     else:
-        history.append({"date": today.isoformat(), "day": state["day"], "returns": snap})
+        history.append({"date": today.isoformat(), "day": state["day"], "returns": snap, "pnl_twd": pnl_snap})
 
     save_state(state)
 
