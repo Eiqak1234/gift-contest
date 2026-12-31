@@ -22,7 +22,7 @@ SEED_ENTRIES: list[dict[str, Any]] = [
     {"id": "aaaaaa", "picker": "AAAAAA", "receiver": "fc89", "symbol": "MARVEL", "market": "us", "ticker": "MRVL", "qty": 0.0, "base_price": 156.77, "currency": "USD"},
     {"id": "fc89", "picker": "fc89", "receiver": "LL", "symbol": "SOL", "market": "crypto", "ticker": "SOLUSDT", "qty": 5.296, "base_price": 58.534, "currency": "USD"},
     {"id": "ll", "picker": "LL", "receiver": "lonelyramanboi", "symbol": "RKLB", "market": "us", "ticker": "RKLB", "qty": 0.0, "base_price": 55.68, "currency": "USD"},
-    {"id": "lonelyramanboi", "picker": "lonelyramanboi", "receiver": "e-凱文", "symbol": "美團外賣", "market": "hk", "ticker": "3690.HK", "qty": 0.0, "base_price": 8.89, "currency": "HKD"},
+    {"id": "lonelyramanboi", "picker": "lonelyramanboi", "receiver": "e-凱文", "symbol": "美團外賣", "market": "hk", "ticker": "3690.HK", "qty": 0.0, "base_price": 69.80, "currency": "HKD"},
     {"id": "e-kevin", "picker": "e-凱文", "receiver": "Mal", "symbol": "達興材料", "market": "tw", "ticker": "5234.TW", "qty": 0.0, "base_price": 214.77, "currency": "TWD"},
 ]
 
