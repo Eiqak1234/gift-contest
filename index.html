@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2026–2027 年度交換禮物選標大賽排行榜</title>
+
+  <!-- Google Fonts: Inter, Noto Sans TC, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+
+  <style>
+    /* ===== 嚴格瑞士極簡設計系統 (Swiss Minimalist Design System) ===== */
+    :root {
+      --bg-paper: #F6F6F3;
+      --bg-card: #FFFFFF;
+      --border-light: #E2E2DD;
+      --border-strong: #111111;
+      --ink-primary: #111111;
+      --ink-secondary: #52524E;
+      --ink-muted: #7E7E78;
+      --swiss-orange: #E54800;
+      --swiss-green: #0D7A3F;
+      --swiss-red: #C81E1E;
+    }
+
+    * {
+      box-sizing: border-box;
+      border-radius: 0px !important;
+      box-shadow: none !important;
+    }
+
+    /* 僅圓形徽章/頭像節點維持圓形 */
+    .monogram-circle {
+      border-radius: 9999px !important;
+    }
+
+    body {
+      background-color: var(--bg-paper);
+      color: var(--ink-primary);
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      margin: 0;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .swiss-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-light);
+    }
+
+    .swiss-card-strong {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-strong);
+    }
+
+    .toggle-btn {
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.12s ease, color 0.12s ease;
+      border: none;
+    }
+    .toggle-btn.active {
+      background-color: var(--swiss-orange);
+      color: #FFFFFF;
+    }
+    .toggle-btn:not(.active) {
+      background-color: var(--bg-card);
+      color: var(--ink-secondary);
+    }
+    .toggle-btn:not(.active):hover {
+      background-color: #EFEFEA;
+      color: var(--ink-primary);
+    }
+
+    .tab-btn {
+      padding: 10px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      color: var(--ink-secondary);
+      transition: all 0.12s ease;
+    }
+    .tab-btn:hover {
+      color: var(--ink-primary);
+    }
+    .tab-btn.active {
+      color: var(--ink-primary);
+      border-bottom-color: var(--swiss-orange);
+    }
+
+    .table-row {
+      border-bottom: 1px solid var(--border-light);
+      transition: background-color 0.1s ease;
+    }
+    .table-row:hover {
+      background-color: #FAFAF7;
+    }
+    .table-row.is-focused {
+      background-color: #FFF4EE;
+    }
+
+    .sortable-th {
+      cursor: pointer;
+      user-select: none;
+      transition: color 0.12s ease;
+    }
+    .sortable-th:hover {
+      color: var(--ink-primary);
+    }
+
+    /* 瑞士細捲軸 */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-paper); }
+    ::-webkit-scrollbar-thumb { background: #C8C8C0; }
+    ::-webkit-scrollbar-thumb:hover { background: #7E7E78; }
+  </style>
+</head>
+<body class="min-h-screen text-[13px] leading-snug">
+
+  <!-- ===== 1. 頂部標題與全域控制列 (Header & Control Bar) ===== -->
+  <header class="bg-white border-b border-[#111111] sticky top-0 z-30">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-4">
+      <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <!-- 左側：標題與狀態 -->
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span class="inline-block w-2.5 h-2.5 bg-[#E54800] shrink-0"></span>
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-[#111111]">
+              2026–2027 交換禮物選標大賽
+            </h1>
+            <span class="font-mono-num text-[11px] uppercase tracking-widest px-1.5 py-0.5 border border-[#111111] text-[#111111] font-semibold">
+              READ-ONLY LIVE BOARD
+            </span>
+          </div>
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-mono-num text-[#52524E]">
+            <span id="statusIndicator" class="text-[#111111] font-medium">
+              資料狀態：Day 1 基準鎖定（等待每日 04:00 API 快照寫入）
+            </span>
+            <span class="text-[#C8C8C0] hidden sm:inline">|</span>
+            <span id="fxMeta">USD/TWD 32.50</span>
+            <span class="text-[#C8C8C0] hidden sm:inline">|</span>
+            <span>更新頻率：每日 04:00 (UTC+8)</span>
+          </div>
+        </div>
+
+        <!-- 右側：全域視角切換開關 -->
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <span class="text-[11px] font-mono-num uppercase tracking-wider text-[#52524E] mr-1">視角</span>
+          <div class="inline-flex border border-[#111111]" role="group" aria-label="全域視角切換">
+            <button id="btnViewGiver" onclick="setViewMode('giver')" class="toggle-btn active">
+              選標視角（送禮人）
+            </button>
+            <button id="btnViewReceiver" onclick="setViewMode('receiver')" class="toggle-btn border-l border-[#111111]">
+              收禮視角（受益人）
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 賽事進度條 (DAY X / 365) -->
+      <div class="mt-3 pt-3 border-t border-[#E2E2DD] flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono-num shrink-0">
+          <span class="font-bold text-[#111111]" id="raceDayBadge">DAY 1 / 365</span>
+          <span class="text-[#52524E]">2026-12-28 → 2027-12-28</span>
+          <span class="text-[#C8C8C0]">|</span>
+          <span class="text-[#52524E]" id="raceRemainLabel">剩餘 364 天</span>
+        </div>
+        <div class="flex-1 h-1.5 bg-[#E2E2DD] overflow-hidden">
+          <div id="raceProgressBar" class="h-full bg-[#E54800]" style="width: 0.27%;"></div>
+        </div>
+        <span id="raceProgressPct" class="font-mono-num text-[11px] font-bold text-[#111111] shrink-0">0.3%</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== 主內容區 ===== -->
+  <main class="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- 2. 四格戰況焦點卡 (4-Card Key Highlights Grid) -->
+    <section aria-label="戰況焦點">
+      <div class="flex items-baseline justify-between mb-2">
+        <h2 class="text-[11px] font-bold uppercase tracking-widest text-[#111111]">
+          01 / 戰況焦點（KEY HIGHLIGHTS）
+        </h2>
+        <span id="highlightsMeta" class="font-mono-num text-[11px] text-[#7E7E78]">
+          基準日：2026-12-28（12 位參賽者全數鎖定）
+        </span>
+      </div>
+      <div id="highlightsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <!-- JS 動態渲染 -->
+      </div>
+    </section>
+
+    <!-- 3. 主視覺圖表：歸一化績效賽道圖 (Normalized Race Chart) -->
+    <section class="swiss-card-strong p-4 sm:p-5">
+      <div class="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between pb-3 border-b border-[#E2E2DD]">
+        <div>
+          <div class="text-[11px] font-mono-num uppercase tracking-widest text-[#7E7E78]">
+            02 / NORMALIZED RACE CHART
+          </div>
+          <h2 class="text-base font-bold tracking-tight text-[#111111] mt-0.5">
+            歸一化績效賽道圖（累積報酬率 %）
+          </h2>
+          <p id="chartSubtitle" class="text-xs text-[#52524E] mt-0.5">
+            基準 0.00% 以虛線標示。點擊下方任一參賽者徽章或排行榜列，即可進入個人雙線聚焦（實線：送出 / 虛線：收到）。
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="focusBadge" class="hidden font-mono-num text-[11px] font-semibold px-2.5 py-1 bg-[#111111] text-white"></span>
+          <button id="btnClearFocus" onclick="clearFocus()" class="hidden px-2.5 py-1 text-[11px] font-semibold border border-[#111111] bg-white text-[#111111] hover:bg-[#111111] hover:text-white transition-colors cursor-pointer">
+            清除聚焦
+          </button>
+        </div>
+      </div>
+
+      <!-- 12 位參賽者快速聚焦按鈕列 -->
+      <div id="focusPillBar" class="py-3 flex flex-wrap items-center gap-1.5 border-b border-[#E2E2DD]">
+        <!-- JS 動態渲染 -->
+      </div>
+
+      <!-- 圖表容器 -->
+      <div class="relative w-full h-[400px] sm:h-[460px] mt-3">
+        <canvas id="raceChart"></canvas>
+      </div>
+    </section>
+
+    <!-- 4. 完整 12 人賽事排行榜 (Full 12-Person Leaderboard Table) -->
+    <section class="swiss-card-strong">
+      <div class="p-4 sm:p-5 border-b border-[#111111] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <div class="text-[11px] font-mono-num uppercase tracking-widest text-[#7E7E78]">
+            03 / FULL 12-PERSON LEADERBOARD
+          </div>
+          <h2 class="text-base font-bold tracking-tight text-[#111111] mt-0.5">
+            完整 12 人賽事排行榜
+          </h2>
+        </div>
+        <div class="text-xs text-[#52524E]">
+          點擊表頭可排序 ｜ 點擊任一列可聚焦該送禮人雙線走勢 ｜ <span id="tableViewHint" class="font-semibold text-[#111111]">目前強調：送禮人</span>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse whitespace-nowrap">
+          <thead>
+            <tr class="border-b border-[#111111] bg-[#F6F6F3] text-[11px] uppercase tracking-wider text-[#52524E]">
+              <th class="py-3 px-4 font-semibold sortable-th" onclick="sortLeaderboard('rank')">名次 <span id="sort-rank"></span></th>
+              <th class="py-3 px-4 font-semibold">歸屬鏈（送禮人 → 收禮人）</th>
+              <th class="py-3 px-4 font-semibold sortable-th" onclick="sortLeaderboard('ticker')">標的 <span id="sort-ticker"></span></th>
+              <th class="py-3 px-4 text-right font-semibold sortable-th" onclick="sortLeaderboard('qty')">數量 <span id="sort-qty"></span></th>
+              <th class="py-3 px-4 text-right font-semibold sortable-th" onclick="sortLeaderboard('entryPrice')">Day 1 基準價 <span id="sort-entryPrice"></span></th>
+              <th class="py-3 px-4 text-right font-semibold sortable-th" onclick="sortLeaderboard('latestPrice')">最新快照價 <span id="sort-latestPrice"></span></th>
+              <th class="py-3 px-4 text-right font-semibold sortable-th" onclick="sortLeaderboard('returnPct')">累積報酬率 <span id="sort-returnPct"></span></th>
+              <th class="py-3 px-4 text-right font-semibold sortable-th" onclick="sortLeaderboard('valueTwd')">等值現值 (TWD) <span id="sort-valueTwd"></span></th>
+              <th class="py-3 px-4 text-right font-semibold sortable-th" onclick="sortLeaderboard('maxDD')">最大回撤 (MDD) <span id="sort-maxDD"></span></th>
+            </tr>
+          </thead>
+          <tbody id="leaderboardBody" class="font-mono-num text-[13px]">
+            <!-- JS 動態渲染 -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. 個人雙向對照表 (Give vs. Get Matrix) -->
+    <section class="swiss-card-strong">
+      <div class="p-4 sm:p-5 border-b border-[#111111] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <div class="text-[11px] font-mono-num uppercase tracking-widest text-[#7E7E78]">
+            04 / GIVE VS. GET MATRIX
+          </div>
+          <h2 class="text-base font-bold tracking-tight text-[#111111] mt-0.5">
+            個人雙向對照表（送出 vs. 收到）
+          </h2>
+        </div>
+        <div class="text-xs text-[#52524E]">
+          淨差值（Spread）＝ 收到報酬率 − 送出報酬率（正數代表收禮表現優於送禮）
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse whitespace-nowrap">
+          <thead>
+            <tr class="border-b border-[#111111] bg-[#F6F6F3] text-[11px] uppercase tracking-wider text-[#52524E]">
+              <th class="py-3 px-4 font-semibold">參賽者</th>
+              <th class="py-3 px-4 font-semibold">送出標的 (Give)</th>
+              <th class="py-3 px-4 text-right font-semibold">送出報酬</th>
+              <th class="py-3 px-4 font-semibold">送給</th>
+              <th class="py-3 px-4 font-semibold border-l border-[#E2E2DD]">收到標的 (Get)</th>
+              <th class="py-3 px-4 text-right font-semibold">收到報酬</th>
+              <th class="py-3 px-4 font-semibold">來源</th>
+              <th class="py-3 px-4 text-right font-semibold border-l border-[#E2E2DD]">淨差值 (Spread)</th>
+            </tr>
+          </thead>
+          <tbody id="matrixBody" class="font-mono-num text-[13px]">
+            <!-- JS 動態渲染 -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 6. 輔助分析分頁 (Secondary Tabs) -->
+    <section class="swiss-card-strong">
+      <div class="border-b border-[#111111] bg-[#F6F6F3] px-2 sm:px-4 flex flex-wrap items-center gap-1" role="tablist">
+        <button id="tabBtn-bump" onclick="switchSecondaryTab('bump')" class="tab-btn active" role="tab">
+          每週名次軌跡 (Bump Chart)
+        </button>
+        <button id="tabBtn-scatter" onclick="switchSecondaryTab('scatter')" class="tab-btn" role="tab">
+          風險報酬分佈 (Return vs. MDD)
+        </button>
+        <button id="tabBtn-cycle" onclick="switchSecondaryTab('cycle')" class="tab-btn" role="tab">
+          交換禮物循環圖 (12人單向鏈)
+        </button>
+      </div>
+
+      <!-- Tab 1: 每週名次軌跡 -->
+      <div id="tabPanel-bump" class="p-4 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 mb-4">
+          <h3 class="text-sm font-bold text-[#111111]">每週名次軌跡圖（第 1 名置頂，第 12 名置底）</h3>
+          <span class="text-xs font-mono-num text-[#7E7E78]" id="bumpMeta">Day 1 全體並列第 1 名</span>
+        </div>
+        <div class="relative w-full h-[360px]">
+          <canvas id="bumpChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Tab 2: 風險報酬分佈 -->
+      <div id="tabPanel-scatter" class="hidden p-4 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 mb-4">
+          <h3 class="text-sm font-bold text-[#111111]">風險報酬分佈圖（X 軸：最大回撤 MDD %，Y 軸：累積報酬率 %）</h3>
+          <span class="text-xs font-mono-num text-[#7E7E78]">右上角代表高報酬且低回撤</span>
+        </div>
+        <div class="relative w-full h-[360px]">
+          <canvas id="scatterChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Tab 3: 交換禮物循環圖 (12人單向鏈) -->
+      <div id="tabPanel-cycle" class="hidden p-4 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 mb-5">
+          <h3 class="text-sm font-bold text-[#111111]">12 人單向循環交換禮物配對鏈</h3>
+          <span class="text-xs font-mono-num text-[#7E7E78]">
+            閉環驗證：每位成員送出 1 份禮物並收到 1 份禮物（無自抽、無互抽）
+          </span>
+        </div>
+        <div id="cycleGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+          <!-- JS 動態渲染 -->
+        </div>
+        <div class="mt-5 p-3 bg-[#F6F6F3] border border-[#E2E2DD] text-xs font-mono-num text-[#52524E] overflow-x-auto whitespace-nowrap">
+          完整閉環：Mal → Moonlit → Kay → Daniel → Benson一波 → weiweitata → howard → AAAAAA → fc89 → LL → lonelyramanboi → e-凱文 → Mal
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===== 頁尾 ===== -->
+  <footer class="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 border-t border-[#E2E2DD] mt-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-[11px] font-mono-num text-[#7E7E78]">
+    <span>2026–2027 年度交換禮物選標大賽排行榜 // 公開唯讀版本 (READ-ONLY)</span>
+    <span>資料接口：支援 data/state.json（每日快照）</span>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. Day 1 (2026-12-28) 真實基準種子資料（12 人單向循環，全體 0.00%）
+    //    Kay 與 fc89 雖成交日期較晚，但基準時間依規則統一對齊 Day 1 (2026-12-28)
+    // =========================================================================
+    const DEFAULT_SEED_DATA = {
+      contestStart: '2026-12-28',
+      contestEnd: '2027-12-28',
+      lastUpdated: '2026-12-28 04:00 (UTC+8)',
+      isBaselineOnly: true,
+      fxRate: 32.50,
+      dates: ['2026-12-28'],
+      participants: [
+        { id: 'mal',            giver: 'Mal',            receiverId: 'moonlit',        ticker: 'PEPE',       qty: 82732852, entryPrice: 0.000003747, currency: 'USDT', color: '#E54800' },
+        { id: 'moonlit',        giver: 'Moonlit',        receiverId: 'kay',            ticker: 'SEI',        qty: 10447.87, entryPrice: 0.029158,    currency: 'USDT', color: '#4F46E5' },
+        { id: 'kay',            giver: 'Kay',            receiverId: 'daniel',         ticker: 'MRNA',       qty: 1.171,    entryPrice: 264.56,      currency: 'USDT', color: '#0F766E' },
+        { id: 'daniel',         giver: 'Daniel',         receiverId: 'bensonyibo',     ticker: '世芯',       qty: 3,        entryPrice: 4090.00,     currency: 'TWD',  color: '#C81E1E' },
+        { id: 'bensonyibo',     giver: 'Benson一波',     receiverId: 'weiweitata',     ticker: '台燿',       qty: 18,       entryPrice: 553.00,      currency: 'TWD',  color: '#334155' },
+        { id: 'weiweitata',     giver: 'weiweitata',     receiverId: 'howard',         ticker: '聚賢研發-創', qty: 100,     entryPrice: 99.10,       currency: 'TWD',  color: '#0D7A3F' },
+        { id: 'howard',         giver: 'howard',         receiverId: 'aaaaaa',         ticker: 'PUMP',       qty: 96965.00, entryPrice: 0.003197,    currency: 'USDT', color: '#2563EB' },
+        { id: 'aaaaaa',         giver: 'AAAAAA',         receiverId: 'fc89',           ticker: 'MARVEL',     qty: 1.977,    entryPrice: 156.77,      currency: 'USDT', color: '#7C3AED' },
+        { id: 'fc89',           giver: 'fc89',           receiverId: 'll',             ticker: 'SOL',        qty: 5.296,    entryPrice: 58.534,      currency: 'USDC', color: '#0891B2' },
+        { id: 'll',             giver: 'LL',             receiverId: 'lonelyramanboi', ticker: 'RKLB',       qty: 5.56,     entryPrice: 55.68,       currency: 'USDT', color: '#B45309' },
+        { id: 'lonelyramanboi', giver: 'lonelyramanboi', receiverId: 'ekevin',         ticker: '美團外賣',   qty: 35.20,    entryPrice: 69.80,       currency: 'HKD', color: '#6D28D9' },
+        { id: 'ekevin',         giver: 'e-凱文',         receiverId: 'mal',            ticker: '達興材料',   qty: 50,       entryPrice: 214.77,      currency: 'TWD',  color: '#BE185D' }
+      ],
+      // Day 1 價格歷史（每檔僅包含 Day 1 基準價，零假資料）
+      priceHistory: {
+        mal:            [0.000003747],
+        moonlit:        [0.029158],
+        kay:            [264.56],
+        daniel:         [4090.00],
+        bensonyibo:     [553.00],
+        weiweitata:     [99.10],
+        howard:         [0.003197],
+        aaaaaa:         [156.77],
+        fc89:           [58.534],
+        ll:             [55.68],
+        lonelyramanboi: [69.80],
+        ekevin:         [214.77]
+      }
+    };
+
+    // 全域唯讀 UI 狀態
+    let contestData = null;
+    let viewMode = 'giver';       // 'giver' | 'receiver'
+    let focusId = null;           // 個人雙線聚焦之參賽者 ID
+    let sortKey = 'rank';
+    let sortDir = 'asc';
+    let activeTab = 'bump';
+
+    let raceChartObj = null;
+    let bumpChartObj = null;
+    let scatterChartObj = null;
+
+    // =========================================================================
+    // 2. 資料載入（讀取 data/state.json，失敗時退回 Day 1 種子資料）
+    // =========================================================================
+    // data/state.json（snapshot.py 輸出）→ 頁面資料結構
+    function adaptState(state) {
+      const idByPicker = {};
+      state.entries.forEach(e => { idByPicker[e.picker] = e.id; });
+      const colorByGiver = {};
+      DEFAULT_SEED_DATA.participants.forEach(p => { colorByGiver[p.giver] = p.color; });
+
+      const history = state.history || [];
+      const priceHistory = {};
+      state.entries.forEach(e => {
+        const series = history.map(h => e.base_price * (1 + ((h.returns || {})[e.id] || 0) / 100));
+        if (series.length) series[series.length - 1] = e.latest_price;
+        priceHistory[e.id] = series.length ? series : [e.latest_price];
+      });
+
+      return {
+        contestStart: state.start_date,
+        lastUpdated: `${state.last_updated} (UTC+8)`,
+        day: state.day,
+        fxRate: state.usd_twd,
+        hkdRate: state.hkd_twd,
+        dates: history.length ? history.map(h => h.date) : [state.start_date],
+        participants: state.entries.map(e => ({
+          id: e.id,
+          giver: e.picker,
+          receiverId: idByPicker[e.receiver],
+          ticker: e.symbol,
+          qty: e.qty,
+          entryPrice: e.base_price,
+          currency: e.currency,
+          color: colorByGiver[e.picker] || '#334155'
+        })),
+        priceHistory
+      };
+    }
+
+    async function loadContestData() {
+      if (window.CONTEST_DATA && Array.isArray(window.CONTEST_DATA.participants)) {
+        contestData = window.CONTEST_DATA;
+        return;
+      }
+      try {
+        const res = await fetch(`./data/state.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) {
+          const state = await res.json();
+          if (state && Array.isArray(state.entries) && state.entries.length > 0) {
+            contestData = adaptState(state);
+            return;
+          }
+        }
+      } catch (e) {
+        console.error('state.json 載入失敗，退回 Day 1 基準資料', e);
+      }
+      contestData = DEFAULT_SEED_DATA;
+    }
+
+    // =========================================================================
+    // 3. 數據格式化與核心指標計算
+    // =========================================================================
+    function getParticipant(id) {
+      return contestData.participants.find(p => p.id === id);
+    }
+
+    function getGiverForReceiver(receiverId) {
+      return contestData.participants.find(p => p.receiverId === receiverId);
+    }
+
+    function getMonogram(name) {
+      const s = (name || '?').trim();
+      return s.slice(0, 1).toUpperCase();
+    }
+
+    function formatPrice(val) {
+      if (val === null || val === undefined || isNaN(val)) return '--';
+      if (val < 0.0001) return val.toFixed(9);
+      if (val < 0.01) return val.toFixed(6);
+      if (val < 1) return val.toFixed(5);
+      return val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function formatQty(val) {
+      if (val === null || val === undefined || isNaN(val)) return '--';
+      if (Number.isInteger(val)) return val.toLocaleString('en-US');
+      return val.toLocaleString('en-US', { maximumFractionDigits: 4 });
+    }
+
+    function formatPct(val, showSign = true) {
+      if (val === null || val === undefined || isNaN(val)) return '--';
+      const sign = showSign && val > 0 ? '+' : '';
+      return `${sign}${val.toFixed(2)}%`;
+    }
+
+    function formatTwd(val) {
+      if (val === null || val === undefined || isNaN(val)) return '--';
+      return `NT$ ${Math.round(val).toLocaleString('en-US')}`;
+    }
+
+    function computeMetrics() {
+      const dates = contestData.dates || ['2026-12-28'];
+      const lastIdx = dates.length - 1;
+      const fx = contestData.fxRate || 32.50;
+
+      const rows = contestData.participants.map(p => {
+        const receiver = getParticipant(p.receiverId);
+        const series = (contestData.priceHistory && contestData.priceHistory[p.id]) || [p.entryPrice];
+        const latestPrice = series[lastIdx] !== undefined ? series[lastIdx] : p.entryPrice;
+        const returnPct = p.entryPrice > 0 ? ((latestPrice - p.entryPrice) / p.entryPrice) * 100 : 0;
+
+        // 最大回撤 (MDD)
+        let peak = p.entryPrice;
+        let maxDD = 0;
+        series.forEach(price => {
+          if (price > peak) peak = price;
+          const dd = peak > 0 ? ((price - peak) / peak) * 100 : 0;
+          if (dd < maxDD) maxDD = dd;
+        });
+
+        const rawVal = latestPrice * p.qty;
+        const rate = p.currency === 'TWD' ? 1 : (p.currency === 'HKD' ? (contestData.hkdRate || 4.18) : fx);
+        const valueTwd = rawVal * rate;
+
+        return {
+          ...p,
+          receiverName: receiver ? receiver.giver : '--',
+          series,
+          latestPrice,
+          returnPct,
+          maxDD,
+          valueTwd,
+          rank: 1
+        };
+      });
+
+      // 依報酬率排名（若報酬率相同則並列第 1 名或同分同名次）
+      const sortedForRank = [...rows].sort((a, b) => b.returnPct - a.returnPct);
+      let currentRank = 1;
+      sortedForRank.forEach((r, idx) => {
+        if (idx > 0 && Math.abs(r.returnPct - sortedForRank[idx - 1].returnPct) > 1e-9) {
+          currentRank = idx + 1;
+        }
+        r.rank = currentRank;
+      });
+
+      const byId = {};
+      rows.forEach(r => { byId[r.id] = r; });
+
+      // 個人雙向對照（Give vs. Get）
+      const matrix = contestData.participants.map(p => {
+        const giveRow = byId[p.id];
+        const giverOfMe = getGiverForReceiver(p.id);
+        const getRow = giverOfMe ? byId[giverOfMe.id] : null;
+        const spread = getRow ? (getRow.returnPct - giveRow.returnPct) : 0;
+        const philScore = getRow ? (giveRow.returnPct - getRow.returnPct) : 0;
+        return { participant: p, giveRow, getRow, spread, philScore };
+      });
+
+      // 檢查是否全部皆為 0%（Day 1 基準）
+      const allZero = rows.every(r => Math.abs(r.returnPct) < 1e-9);
+
+      return { rows, sortedForRank, byId, matrix, allZero, dayCount: contestData.day || dates.length, dates, fx };
+    }
+
+    // =========================================================================
+    // 4. 渲染頂部狀態列
+    // =========================================================================
+    function renderHeader(metrics) {
+      const dayNum = metrics.dayCount;
+      const remain = Math.max(0, 365 - dayNum);
+      const pct = Math.min(100, (dayNum / 365) * 100);
+
+      document.getElementById('raceDayBadge').textContent = `DAY ${dayNum} / 365`;
+      document.getElementById('raceRemainLabel').textContent = `剩餘 ${remain} 天`;
+      document.getElementById('raceProgressBar').style.width = `${pct.toFixed(2)}%`;
+      document.getElementById('raceProgressPct').textContent = `${pct.toFixed(1)}%`;
+      document.getElementById('fxMeta').textContent = `USD/TWD ${metrics.fx.toFixed(2)}`;
+
+      if (metrics.allZero && dayNum === 1) {
+        document.getElementById('statusIndicator').textContent = '資料狀態：Day 1 基準鎖定（等待每日 04:00 API 快照寫入）';
+      } else {
+        document.getElementById('statusIndicator').textContent = `最後快照：${contestData.lastUpdated || metrics.dates[metrics.dates.length - 1]}`;
+      }
+
+      document.getElementById('btnViewGiver').classList.toggle('active', viewMode === 'giver');
+      document.getElementById('btnViewReceiver').classList.toggle('active', viewMode === 'receiver');
+
+      document.getElementById('tableViewHint').textContent = viewMode === 'giver'
+        ? '目前強調：選標人（送禮人）'
+        : '目前強調：受益人（收禮人）';
+
+      document.getElementById('chartSubtitle').textContent = viewMode === 'giver'
+        ? '目前圖例與端點標記以「送禮人（選標者）」為主；基準 0.00% 以虛線標示。點擊任一成員可進入雙線聚焦。'
+        : '目前圖例與端點標記以「收禮人（受益人）」為主；基準 0.00% 以虛線標示。點擊任一成員可進入雙線聚焦。';
+    }
+
+    // =========================================================================
+    // 5. 渲染四格戰況焦點卡
+    // =========================================================================
+    function renderHighlights(metrics) {
+      const { sortedForRank, matrix, allZero } = metrics;
+      const best = sortedForRank[0];
+      const worst = sortedForRank[sortedForRank.length - 1];
+      const highestVal = [...sortedForRank].sort((a, b) => b.valueTwd - a.valueTwd)[0];
+      const topPhil = [...matrix].sort((a, b) => b.philScore - a.philScore)[0];
+
+      document.getElementById('highlightsMeta').textContent = allZero
+        ? 'Day 1 基準日（2026-12-28）— 12 位參賽者全體 0.00% 並列第 1'
+        : `截至 ${metrics.dates[metrics.dates.length - 1]}（Day ${metrics.dayCount}）`;
+
+      const grid = document.getElementById('highlightsGrid');
+      grid.innerHTML = `
+        <!-- 最強眼光 -->
+        <div class="swiss-card border-t-[3px] border-t-[#E54800] p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold tracking-wider text-[#E54800]">最強眼光（報酬冠軍）</span>
+            <span class="font-mono-num text-[10px] text-[#7E7E78]">${allZero ? '並列第 1' : '#01'}</span>
+          </div>
+          <div class="mt-2.5 flex items-baseline justify-between gap-2">
+            <span class="text-lg font-extrabold text-[#111111] truncate">${allZero ? '全員並列' : best.ticker}</span>
+            <span class="font-mono-num text-xl font-bold ${best.returnPct > 0 ? 'text-[#0D7A3F]' : (best.returnPct < 0 ? 'text-[#C81E1E]' : 'text-[#111111]')}">
+              ${formatPct(best.returnPct)}
+            </span>
+          </div>
+          <div class="mt-2.5 pt-2 border-t border-[#E2E2DD] text-[11px] text-[#52524E] truncate">
+            ${allZero ? '基準起跑線：12 檔標的皆為 0.00%' : `${best.giver} → ${best.receiverName}`}
+          </div>
+        </div>
+
+        <!-- 毒藥禮物 -->
+        <div class="swiss-card border-t-[3px] border-t-[#111111] p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold tracking-wider text-[#111111]">毒藥禮物（報酬墊底）</span>
+            <span class="font-mono-num text-[10px] text-[#7E7E78]">${allZero ? '並列第 1' : '#12'}</span>
+          </div>
+          <div class="mt-2.5 flex items-baseline justify-between gap-2">
+            <span class="text-lg font-extrabold text-[#111111] truncate">${allZero ? '全員並列' : worst.ticker}</span>
+            <span class="font-mono-num text-xl font-bold ${worst.returnPct < 0 ? 'text-[#C81E1E]' : (worst.returnPct > 0 ? 'text-[#0D7A3F]' : 'text-[#111111]')}">
+              ${formatPct(worst.returnPct)}
+            </span>
+          </div>
+          <div class="mt-2.5 pt-2 border-t border-[#E2E2DD] text-[11px] text-[#52524E] truncate">
+            ${allZero ? '尚無落後標的，待 04:00 快照更新' : `${worst.giver} → ${worst.receiverName}`}
+          </div>
+        </div>
+
+        <!-- 最大贏家 -->
+        <div class="swiss-card border-t-[3px] border-t-[#111111] p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold tracking-wider text-[#111111]">最大贏家（最高現值）</span>
+            <span class="font-mono-num text-[10px] text-[#7E7E78]">TWD</span>
+          </div>
+          <div class="mt-2.5 flex items-baseline justify-between gap-2">
+            <span class="text-lg font-extrabold text-[#111111] truncate">${highestVal.receiverName}</span>
+            <span class="font-mono-num text-lg font-bold text-[#111111]">
+              ${formatTwd(highestVal.valueTwd)}
+            </span>
+          </div>
+          <div class="mt-2.5 pt-2 border-t border-[#E2E2DD] text-[11px] text-[#52524E] truncate">
+            收到 ${highestVal.giver} 送出的 ${highestVal.ticker}
+          </div>
+        </div>
+
+        <!-- 最大慈善家 -->
+        <div class="swiss-card border-t-[3px] border-t-[#111111] p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold tracking-wider text-[#111111]">最大慈善家（送出 - 收到）</span>
+            <span class="font-mono-num text-[10px] text-[#7E7E78]">SPREAD</span>
+          </div>
+          <div class="mt-2.5 flex items-baseline justify-between gap-2">
+            <span class="text-lg font-extrabold text-[#111111] truncate">${allZero ? '尚無差異' : topPhil.participant.giver}</span>
+            <span class="font-mono-num text-xl font-bold ${topPhil.philScore > 0 ? 'text-[#E54800]' : 'text-[#111111]'}">
+              ${formatPct(topPhil.philScore)}
+            </span>
+          </div>
+          <div class="mt-2.5 pt-2 border-t border-[#E2E2DD] text-[11px] text-[#52524E] truncate">
+            ${allZero ? '所有成員差值均為 0.00%' : `送出 ${formatPct(topPhil.giveRow.returnPct)} / 收到 ${formatPct(topPhil.getRow.returnPct)}`}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 6. 渲染快速聚焦列與歸一化績效賽道圖 (Chart.js + 端點防重疊徽章)
+    // =========================================================================
+    function renderFocusPillBar() {
+      const bar = document.getElementById('focusPillBar');
+      const badge = document.getElementById('focusBadge');
+      const clearBtn = document.getElementById('btnClearFocus');
+
+      if (focusId) {
+        const p = getParticipant(focusId);
+        const giverOfP = getGiverForReceiver(focusId);
+        badge.textContent = `聚焦：${p.giver}（實線送出 ${p.ticker} / 虛線收到 ${giverOfP.ticker}）`;
+        badge.classList.remove('hidden');
+        clearBtn.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+        clearBtn.classList.add('hidden');
+      }
+
+      bar.innerHTML = contestData.participants.map(p => {
+        const isFocused = focusId === p.id;
+        const activeStyle = isFocused
+          ? 'background-color:#111111;border-color:#111111;color:#FFFFFF;'
+          : 'background-color:#FFFFFF;border-color:#E2E2DD;color:#111111;';
+        return `
+          <button onclick="toggleFocus('${p.id}')" class="px-2 py-1 text-[11px] border flex items-center gap-1.5 hover:border-[#111111] transition-colors cursor-pointer" style="${activeStyle}">
+            <span class="w-4 h-4 monogram-circle inline-flex items-center justify-center text-[9px] font-bold text-white shrink-0" style="background-color:${p.color};">
+              ${getMonogram(p.giver)}
+            </span>
+            <span class="font-medium">${p.giver}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    const endpointBadgesPlugin = {
+      id: 'endpointBadges',
+      afterDatasetsDraw(chart) {
+        const { ctx, chartArea } = chart;
+        if (!chartArea) return;
+
+        const items = [];
+        chart.data.datasets.forEach((ds, idx) => {
+          const meta = chart.getDatasetMeta(idx);
+          if (meta.hidden || !meta.data.length || ds.isMuted) return;
+          const pt = meta.data[meta.data.length - 1];
+          const val = ds.data[ds.data.length - 1];
+          if (!pt || val === null || val === undefined) return;
+          items.push({
+            x: pt.x,
+            y: pt.y,
+            adjY: pt.y,
+            val,
+            color: ds.borderColor,
+            monogram: ds.monogram,
+            endName: ds.endName,
+            ticker: ds.ticker,
+            tag: ds.focusTag || ''
+          });
+        });
+
+        if (!items.length) return;
+
+        // 垂直防重疊排序 (最小間距 26px)
+        items.sort((a, b) => a.y - b.y);
+        const minGap = 26;
+        const topBound = chartArea.top + 12;
+        const bottomBound = chartArea.bottom - 12;
+
+        for (let i = 1; i < items.length; i++) {
+          if (items[i].adjY - items[i - 1].adjY < minGap) {
+            items[i].adjY = items[i - 1].adjY + minGap;
+          }
+        }
+        if (items[items.length - 1].adjY > bottomBound) {
+          items[items.length - 1].adjY = bottomBound;
+          for (let i = items.length - 2; i >= 0; i--) {
+            if (items[i + 1].adjY - items[i].adjY < minGap) {
+              items[i].adjY = items[i + 1].adjY - minGap;
+            }
+          }
+        }
+        if (items[0].adjY < topBound) {
+          items[0].adjY = topBound;
+          for (let i = 1; i < items.length; i++) {
+            if (items[i].adjY - items[i - 1].adjY < minGap) {
+              items[i].adjY = items[i - 1].adjY + minGap;
+            }
+          }
+        }
+
+        const r = 10;
+        const cx = chartArea.right + 18;
+
+        ctx.save();
+        items.forEach(item => {
+          // 導引細線
+          ctx.beginPath();
+          ctx.strokeStyle = '#C8C8C0';
+          ctx.lineWidth = 1;
+          ctx.moveTo(item.x + 2, item.y);
+          ctx.lineTo(cx - r - 2, item.adjY);
+          ctx.stroke();
+
+          // 圓形色塊徽章
+          ctx.beginPath();
+          ctx.arc(cx, item.adjY, r, 0, Math.PI * 2);
+          ctx.fillStyle = item.color;
+          ctx.fill();
+
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = '700 10px Inter, "Noto Sans TC", sans-serif';
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillText(item.monogram, cx, item.adjY + 0.5);
+
+          // 端點名稱與報酬率
+          const tx = cx + r + 7;
+          ctx.textAlign = 'left';
+          ctx.font = '600 11px Inter, "Noto Sans TC", sans-serif';
+          ctx.fillStyle = '#111111';
+          const shortName = item.endName.length > 9 ? item.endName.slice(0, 8) + '…' : item.endName;
+          const prefix = item.tag ? `[${item.tag}] ` : '';
+          ctx.fillText(`${prefix}${shortName} (${item.ticker})`, tx, item.adjY - 5);
+
+          ctx.font = '600 10px "JetBrains Mono", monospace';
+          ctx.fillStyle = item.val > 0 ? '#0D7A3F' : (item.val < 0 ? '#C81E1E' : '#52524E');
+          ctx.fillText(formatPct(item.val), tx, item.adjY + 6);
+        });
+        ctx.restore();
+      }
+    };
+
+    const zeroBaselinePlugin = {
+      id: 'zeroBaseline',
+      beforeDatasetsDraw(chart) {
+        const { ctx, chartArea, scales: { y } } = chart;
+        if (!chartArea || !y) return;
+        const yZero = y.getPixelForValue(0);
+        if (yZero < chartArea.top || yZero > chartArea.bottom) return;
+        ctx.save();
+        ctx.beginPath();
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = '#111111';
+        ctx.lineWidth = 1.2;
+        ctx.moveTo(chartArea.left, yZero);
+        ctx.lineTo(chartArea.right, yZero);
+        ctx.stroke();
+        ctx.restore();
+      }
+    };
+
+    function renderRaceChart(metrics) {
+      const labels = metrics.dates.length === 1
+        ? [metrics.dates[0]]
+        : metrics.dates.map(d => d.slice(5));
+
+      const giverOfFocused = focusId ? getGiverForReceiver(focusId) : null;
+
+      const datasets = metrics.rows.map(r => {
+        const data = r.series.map(p => Number((((p - r.entryPrice) / r.entryPrice) * 100).toFixed(2)));
+
+        let isMuted = false;
+        let isDashed = false;
+        let focusTag = '';
+
+        if (focusId) {
+          if (r.id === focusId) {
+            focusTag = '送出';
+          } else if (giverOfFocused && r.id === giverOfFocused.id) {
+            isDashed = true;
+            focusTag = '收到';
+          } else {
+            isMuted = true;
+          }
+        }
+
+        const displayName = viewMode === 'giver' ? r.giver : r.receiverName;
+
+        return {
+          label: `${r.ticker}｜${r.giver} → ${r.receiverName}`,
+          ticker: r.ticker,
+          endName: displayName,
+          monogram: getMonogram(displayName),
+          valueTwd: r.valueTwd,
+          isMuted,
+          focusTag,
+          data,
+          borderColor: isMuted ? '#E2E2DD' : r.color,
+          borderWidth: focusId && !isMuted ? 2.6 : 1.7,
+          borderDash: isDashed ? [6, 4] : [],
+          pointRadius: metrics.dates.length === 1 ? 4.5 : 0,
+          pointBackgroundColor: isMuted ? '#E2E2DD' : r.color,
+          pointHoverRadius: 5.5,
+          tension: 0.12,
+          fill: false
+        };
+      });
+
+      const ctx = document.getElementById('raceChart').getContext('2d');
+      if (raceChartObj) raceChartObj.destroy();
+
+      raceChartObj = new Chart(ctx, {
+        type: 'line',
+        data: { labels, datasets },
+        plugins: [zeroBaselinePlugin, endpointBadgesPlugin],
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 180 },
+          layout: { padding: { top: 14, right: 205, bottom: 12, left: 6 } },
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#111111',
+              titleFont: { family: 'JetBrains Mono', size: 11 },
+              bodyFont: { family: 'JetBrains Mono', size: 11 },
+              padding: 10,
+              cornerRadius: 0,
+              itemSort: (a, b) => b.raw - a.raw,
+              callbacks: {
+                label: c => ` ${c.dataset.label}｜${formatPct(c.raw)}｜${formatTwd(c.dataset.valueTwd)}`
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              border: { color: '#111111' },
+              ticks: { color: '#52524E', font: { family: 'JetBrains Mono', size: 11 }, maxTicksLimit: 12 }
+            },
+            y: {
+              suggestedMin: -5,
+              suggestedMax: 5,
+              grid: { color: '#E2E2DD' },
+              border: { display: false },
+              ticks: {
+                color: '#52524E',
+                font: { family: 'JetBrains Mono', size: 11 },
+                callback: v => `${v > 0 ? '+' : ''}${Number(v).toFixed(2)}%`
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 7. 渲染完整 12 人排行榜
+    // =========================================================================
+    function sortLeaderboard(key) {
+      if (sortKey === key) {
+        sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+      } else {
+        sortKey = key;
+        sortDir = (key === 'rank' || key === 'ticker') ? 'asc' : 'desc';
+      }
+      renderLeaderboard(computeMetrics());
+    }
+
+    function renderLeaderboard(metrics) {
+      ['rank', 'ticker', 'qty', 'entryPrice', 'latestPrice', 'returnPct', 'valueTwd', 'maxDD'].forEach(k => {
+        const el = document.getElementById(`sort-${k}`);
+        if (el) el.textContent = sortKey === k ? (sortDir === 'asc' ? '↑' : '↓') : '';
+      });
+
+      const list = [...metrics.rows];
+      list.sort((a, b) => {
+        const dir = sortDir === 'asc' ? 1 : -1;
+        if (sortKey === 'ticker') return a.ticker.localeCompare(b.ticker, 'zh-Hant') * dir;
+        if (sortKey === 'rank') {
+          if (a.rank !== b.rank) return (a.rank - b.rank) * dir;
+          return a.giver.localeCompare(b.giver, 'en') * dir;
+        }
+        return (a[sortKey] - b[sortKey]) * dir;
+      });
+
+      const tbody = document.getElementById('leaderboardBody');
+      tbody.innerHTML = list.map(r => {
+        const isFocused = focusId === r.id;
+        const retClass = r.returnPct > 0 ? 'text-[#0D7A3F]' : (r.returnPct < 0 ? 'text-[#C81E1E]' : 'text-[#52524E]');
+        const rankClass = r.rank === 1 && !metrics.allZero ? 'text-[#E54800] font-extrabold' : 'text-[#111111] font-bold';
+        const giverEmphasis = viewMode === 'giver' ? 'font-bold text-[#111111]' : 'text-[#52524E]';
+        const receiverEmphasis = viewMode === 'receiver' ? 'font-bold text-[#111111]' : 'text-[#52524E]';
+
+        return `
+          <tr onclick="toggleFocus('${r.id}')" class="table-row cursor-pointer ${isFocused ? 'is-focused' : ''}">
+            <td class="py-3 px-4"><span class="${rankClass}">#${String(r.rank).padStart(2, '0')}</span></td>
+            <td class="py-3 px-4 font-sans">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 monogram-circle inline-flex items-center justify-center text-[10px] font-bold text-white shrink-0" style="background-color:${r.color};">
+                  ${getMonogram(r.giver)}
+                </span>
+                <span class="${giverEmphasis}">${r.giver}</span>
+                <span class="text-[#7E7E78]">→</span>
+                <span class="${receiverEmphasis}">${r.receiverName}</span>
+              </div>
+            </td>
+            <td class="py-3 px-4 font-sans font-bold text-[#111111]">${r.ticker}</td>
+            <td class="py-3 px-4 text-right text-[#52524E]">${formatQty(r.qty)}</td>
+            <td class="py-3 px-4 text-right text-[#111111]">
+              ${formatPrice(r.entryPrice)} <span class="text-[10px] text-[#7E7E78]">${r.currency}</span>
+            </td>
+            <td class="py-3 px-4 text-right text-[#111111]">
+              ${formatPrice(r.latestPrice)} <span class="text-[10px] text-[#7E7E78]">${r.currency}</span>
+            </td>
+            <td class="py-3 px-4 text-right font-bold ${retClass}">${formatPct(r.returnPct)}</td>
+            <td class="py-3 px-4 text-right font-semibold text-[#111111]">${formatTwd(r.valueTwd)}</td>
+            <td class="py-3 px-4 text-right ${r.maxDD < 0 ? 'text-[#C81E1E]' : 'text-[#52524E]'}">${formatPct(r.maxDD, false)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 8. 渲染個人雙向對照表 (Give vs. Get Matrix)
+    // =========================================================================
+    function renderMatrix(metrics) {
+      const tbody = document.getElementById('matrixBody');
+      tbody.innerHTML = metrics.matrix.map(item => {
+        const { participant: p, giveRow, getRow, spread } = item;
+        const giveCls = giveRow.returnPct > 0 ? 'text-[#0D7A3F]' : (giveRow.returnPct < 0 ? 'text-[#C81E1E]' : 'text-[#52524E]');
+        const getCls = getRow.returnPct > 0 ? 'text-[#0D7A3F]' : (getRow.returnPct < 0 ? 'text-[#C81E1E]' : 'text-[#52524E]');
+        const spreadCls = spread > 0 ? 'text-[#0D7A3F]' : (spread < 0 ? 'text-[#C81E1E]' : 'text-[#52524E]');
+
+        return `
+          <tr onclick="toggleFocus('${p.id}')" class="table-row cursor-pointer ${focusId === p.id ? 'is-focused' : ''}">
+            <td class="py-2.5 px-4 font-sans">
+              <div class="flex items-center gap-2">
+                <span class="w-5 h-5 monogram-circle inline-flex items-center justify-center text-[9px] font-bold text-white shrink-0" style="background-color:${p.color};">
+                  ${getMonogram(p.giver)}
+                </span>
+                <span class="font-semibold text-[#111111]">${p.giver}</span>
+              </div>
+            </td>
+            <td class="py-2.5 px-4 font-sans font-semibold text-[#111111]">${giveRow.ticker}</td>
+            <td class="py-2.5 px-4 text-right font-semibold ${giveCls}">${formatPct(giveRow.returnPct)}</td>
+            <td class="py-2.5 px-4 font-sans text-[#52524E]">${giveRow.receiverName}</td>
+            <td class="py-2.5 px-4 font-sans font-semibold text-[#111111] border-l border-[#E2E2DD]">${getRow.ticker}</td>
+            <td class="py-2.5 px-4 text-right font-semibold ${getCls}">${formatPct(getRow.returnPct)}</td>
+            <td class="py-2.5 px-4 font-sans text-[#52524E]">${getRow.giver}</td>
+            <td class="py-2.5 px-4 text-right font-bold border-l border-[#E2E2DD] ${spreadCls}">${formatPct(spread)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 9. 輔助分析分頁 (Bump Chart / Scatter Chart / 12人單向循環圖)
+    // =========================================================================
+    function renderBumpChart(metrics) {
+      const dates = metrics.dates;
+      document.getElementById('bumpMeta').textContent = dates.length === 1
+        ? 'Day 1 全體並列第 1 名（待後續每週快照累積繪製超車軌跡）'
+        : `已累積 ${dates.length} 個快照日期`;
+
+      // 依每個時間點計算名次
+      const rankSeries = {};
+      metrics.rows.forEach(r => { rankSeries[r.id] = []; });
+
+      for (let i = 0; i < dates.length; i++) {
+        const snapshot = metrics.rows.map(r => {
+          const p = r.series[i] !== undefined ? r.series[i] : r.entryPrice;
+          const ret = r.entryPrice > 0 ? (p - r.entryPrice) / r.entryPrice : 0;
+          return { id: r.id, ret };
+        }).sort((a, b) => b.ret - a.ret);
+
+        let curRank = 1;
+        snapshot.forEach((s, idx) => {
+          if (idx > 0 && Math.abs(s.ret - snapshot[idx - 1].ret) > 1e-9) curRank = idx + 1;
+          rankSeries[s.id].push(curRank);
+        });
+      }
+
+      const datasets = metrics.rows.map(r => ({
+        label: `${r.giver} (${r.ticker})`,
+        data: rankSeries[r.id],
+        borderColor: r.color,
+        backgroundColor: r.color,
+        borderWidth: 1.8,
+        pointRadius: dates.length === 1 ? 5 : 3,
+        tension: 0.15,
+        fill: false
+      }));
+
+      const ctx = document.getElementById('bumpChart').getContext('2d');
+      if (bumpChartObj) bumpChartObj.destroy();
+      bumpChartObj = new Chart(ctx, {
+        type: 'line',
+        data: { labels: dates, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 150 },
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 10, font: { family: 'Inter, Noto Sans TC', size: 11 } } },
+            tooltip: {
+              backgroundColor: '#111111',
+              cornerRadius: 0,
+              callbacks: { label: c => ` ${c.dataset.label}：第 ${c.raw} 名` }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, border: { color: '#111111' }, ticks: { font: { family: 'JetBrains Mono', size: 10 } } },
+            y: {
+              reverse: true,
+              min: 1,
+              max: 12,
+              ticks: { stepSize: 1, font: { family: 'JetBrains Mono', size: 10 }, callback: v => `#${v}` },
+              grid: { color: '#E2E2DD' }
+            }
+          }
+        }
+      });
+    }
+
+    function renderScatterChart(metrics) {
+      const datasets = metrics.rows.map(r => ({
+        label: `${r.giver} (${r.ticker})`,
+        data: [{ x: Number(r.maxDD.toFixed(2)), y: Number(r.returnPct.toFixed(2)) }],
+        backgroundColor: r.color,
+        borderColor: '#111111',
+        borderWidth: 1,
+        pointRadius: 7,
+        pointHoverRadius: 9
+      }));
+
+      const ctx = document.getElementById('scatterChart').getContext('2d');
+      if (scatterChartObj) scatterChartObj.destroy();
+      scatterChartObj = new Chart(ctx, {
+        type: 'scatter',
+        data: { datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 150 },
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 10, font: { family: 'Inter, Noto Sans TC', size: 11 } } },
+            tooltip: {
+              backgroundColor: '#111111',
+              cornerRadius: 0,
+              callbacks: { label: c => ` ${c.dataset.label}｜報酬 ${formatPct(c.raw.y)}｜MDD ${formatPct(c.raw.x, false)}` }
+            }
+          },
+          scales: {
+            x: {
+              title: { display: true, text: '最大回撤 MDD (%)', font: { family: 'Noto Sans TC', size: 11 } },
+              suggestedMin: -10,
+              suggestedMax: 0,
+              grid: { color: '#E2E2DD' },
+              ticks: { font: { family: 'JetBrains Mono', size: 10 }, callback: v => `${v}%` }
+            },
+            y: {
+              title: { display: true, text: '累積報酬率 (%)', font: { family: 'Noto Sans TC', size: 11 } },
+              suggestedMin: -5,
+              suggestedMax: 5,
+              grid: { color: '#E2E2DD' },
+              ticks: { font: { family: 'JetBrains Mono', size: 10 }, callback: v => `${v > 0 ? '+' : ''}${v}%` }
+            }
+          }
+        }
+      });
+    }
+
+    function renderCycleGrid(metrics) {
+      const grid = document.getElementById('cycleGrid');
+      grid.innerHTML = metrics.rows.map((r, idx) => `
+        <button onclick="toggleFocus('${r.id}')" class="text-left swiss-card p-3.5 hover:border-[#111111] transition-colors cursor-pointer flex flex-col justify-between gap-2">
+          <div class="flex items-center justify-between text-[10px] font-mono-num text-[#7E7E78]">
+            <span>STEP ${String(idx + 1).padStart(2, '0')} / 12</span>
+            <span class="font-bold text-[#111111]">${r.ticker}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 monogram-circle inline-flex items-center justify-center text-[10px] font-bold text-white shrink-0" style="background-color:${r.color};">
+              ${getMonogram(r.giver)}
+            </span>
+            <span class="font-bold text-[#111111] truncate">${r.giver}</span>
+            <span class="text-[#E54800] font-bold">→</span>
+            <span class="font-medium text-[#52524E] truncate">${r.receiverName}</span>
+          </div>
+          <div class="pt-2 border-t border-[#E2E2DD] flex items-center justify-between font-mono-num text-[11px]">
+            <span class="text-[#7E7E78]">基準 ${formatPrice(r.entryPrice)} ${r.currency}</span>
+            <span class="${r.returnPct > 0 ? 'text-[#0D7A3F]' : (r.returnPct < 0 ? 'text-[#C81E1E]' : 'text-[#111111]')} font-bold">
+              ${formatPct(r.returnPct)}
+            </span>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 10. 互動控制
+    // =========================================================================
+    function setViewMode(mode) {
+      viewMode = mode;
+      renderAll();
+    }
+
+    function toggleFocus(id) {
+      focusId = focusId === id ? null : id;
+      const metrics = computeMetrics();
+      renderFocusPillBar();
+      renderRaceChart(metrics);
+      renderLeaderboard(metrics);
+      renderMatrix(metrics);
+    }
+
+    function clearFocus() {
+      focusId = null;
+      const metrics = computeMetrics();
+      renderFocusPillBar();
+      renderRaceChart(metrics);
+      renderLeaderboard(metrics);
+      renderMatrix(metrics);
+    }
+
+    function switchSecondaryTab(tab) {
+      activeTab = tab;
+      ['bump', 'scatter', 'cycle'].forEach(t => {
+        document.getElementById(`tabBtn-${t}`).classList.toggle('active', t === tab);
+        document.getElementById(`tabPanel-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      const metrics = computeMetrics();
+      if (tab === 'bump') renderBumpChart(metrics);
+      if (tab === 'scatter') renderScatterChart(metrics);
+      if (tab === 'cycle') renderCycleGrid(metrics);
+    }
+
+    function renderAll() {
+      const metrics = computeMetrics();
+      renderHeader(metrics);
+      renderHighlights(metrics);
+      renderFocusPillBar();
+      renderRaceChart(metrics);
+      renderLeaderboard(metrics);
+      renderMatrix(metrics);
+      if (activeTab === 'bump') renderBumpChart(metrics);
+      else if (activeTab === 'scatter') renderScatterChart(metrics);
+      else renderCycleGrid(metrics);
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      await loadContestData();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
