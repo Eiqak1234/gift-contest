@@ -1,0 +1,37 @@
+name: Snapshot Watchdog
+
+on:
+  schedule:
+    - cron: "7 23 * * *"   # 每日 07:07 UTC+8，檢查 04:00 的快照
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write            # 補跑 Daily Snapshot 需要
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      WEBHOOK: ${{ secrets.ALERT_WEBHOOK || secrets.DISCORD_WEBHOOK }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Check last snapshot
+        id: check
+        run: python3 scripts/watchdog.py
+      - name: Re-run snapshot
+        if: steps.check.outputs.stale == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run snapshot.yml --ref main --repo "$GITHUB_REPOSITORY"
+          jq -n --arg c "⚠ 今早 04:00 的快照沒有更新，已自動補跑一次。" '{content: $c}' |
+            curl -fsS -H "Content-Type: application/json" -d @- "$WEBHOOK"
+      - name: Alert on failure
+        if: failure()
+        run: |
+          jq -n --arg c "⚠ 快照檢查或補跑失敗，需要手動處理。紀錄：$RUN_URL" '{content: $c}' |
+            curl -fsS -H "Content-Type: application/json" -d @- "$WEBHOOK"

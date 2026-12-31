@@ -164,8 +164,7 @@ def fmt_result(entry: dict[str, Any]) -> str:
 
 def push_discord(state: dict[str, Any]) -> None:
     if not DISCORD_WEBHOOK:
-        print("[WARN] 未設定 DISCORD_WEBHOOK，略過戰報")
-        return
+        raise SystemExit("[ERROR] 未設定 DISCORD_WEBHOOK，戰報未發送")
     philanthropist = find_philanthropist(state)
     ranked = sorted(state["entries"], key=lambda e: e["pnl_twd"], reverse=True)
     lines = [f"**Day {state['day']} / 365 戰報｜台幣損益**（{state['last_updated']}）"]
@@ -180,10 +179,13 @@ def push_discord(state: dict[str, Any]) -> None:
         lines.append(f"⚠ 本次抓價失敗、沿用舊價：{'、'.join(stale)}")
     try:
         r = requests.post(DISCORD_WEBHOOK, json={"content": "\n".join(lines)}, timeout=10)
-        print(f"[INFO] Discord HTTP {r.status_code}")
+        status = r.status_code
     except Exception as exc:
         # 例外訊息可能含 webhook URL，只印類型
-        print(f"[WARN] Discord 發送失敗：{type(exc).__name__}")
+        raise SystemExit(f"[ERROR] Discord 發送失敗：{type(exc).__name__}") from None
+    print(f"[INFO] Discord HTTP {status}")
+    if status >= 400:
+        raise SystemExit(f"[ERROR] Discord 拒收戰報：HTTP {status}")
 
 
 def main() -> None:

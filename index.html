@@ -133,6 +133,7 @@
 <body class="min-h-screen text-[13px] leading-snug">
 
   <!-- ===== 1. 頂部標題與全域控制列 (Header & Control Bar) ===== -->
+  <div id="staleBanner" role="alert" class="hidden bg-[#C81E1E] text-white text-sm font-semibold text-center px-4 py-2.5"></div>
   <header class="bg-white border-b border-[#111111] sticky top-0 z-30">
     <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-4">
       <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -457,6 +458,7 @@
       return {
         contestStart: state.start_date,
         lastUpdated: `${state.last_updated} (UTC+8)`,
+        updatedAt: Date.parse(`${state.last_updated.replace(' ', 'T')}+08:00`),
         day: state.day,
         fxRate: state.usd_twd,
         dates: history.length ? history.map(h => h.date) : [state.start_date],
@@ -475,6 +477,23 @@
         })),
         valueHistory
       };
+    }
+
+    // 資料過舊或載入失敗時，在頁首顯示警示（不依賴 GitHub Actions）
+    const STALE_HOURS = 30;
+    function renderStaleBanner() {
+      const contestEnd = Date.parse('2027-12-28T00:00:00+08:00');
+      const { updatedAt } = contestData;
+      let message = '';
+      if (!updatedAt) {
+        message = '⚠ 最新資料載入失敗，目前顯示的是 Day 1 基準資料，請稍後重新整理';
+      } else if (updatedAt < contestEnd) {
+        const hours = Math.floor((Date.now() - updatedAt) / 3600000);
+        if (hours >= STALE_HOURS) message = `⚠ 資料已 ${hours} 小時未更新，以下數字不是最新狀態`;
+      }
+      const banner = document.getElementById('staleBanner');
+      banner.textContent = message;
+      banner.classList.toggle('hidden', !message);
     }
 
     async function loadContestData() {
@@ -1302,6 +1321,8 @@
       await loadContestData();
       renderAll();
       loadAvatarImages();
+      renderStaleBanner();
+      setInterval(renderStaleBanner, 600000);
     });
   </script>
 </body>

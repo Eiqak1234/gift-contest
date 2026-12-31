@@ -42,3 +42,11 @@ jobs:
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
         run: python scripts/snapshot.py --notify
+      - name: Alert on failure
+        if: failure()
+        env:
+          WEBHOOK: ${{ secrets.ALERT_WEBHOOK || secrets.DISCORD_WEBHOOK }}
+          MESSAGE: "⚠ 每日快照執行失敗，網站數字或戰報可能未更新。紀錄：${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        run: |
+          jq -n --arg c "$MESSAGE" '{content: $c}' |
+            curl -fsS -H "Content-Type: application/json" -d @- "$WEBHOOK"
