@@ -183,11 +183,11 @@
       "market": "hk",
       "ticker": "3690.HK",
       "qty": 0.0,
-      "base_price": 8.89,
+      "base_price": 69.8,
       "currency": "HKD",
       "latest_price": 70.05000305175781,
-      "return_pct": 687.96,
-      "peak_return_pct": 687.96,
+      "return_pct": 0.36,
+      "peak_return_pct": 0.36,
       "mdd_pct": 0.0,
       "value_twd": 0.0,
       "avatar": "./avatars/lonelyramanboi.png"
@@ -243,7 +243,7 @@
         "aaaaaa": -0.74,
         "fc89": 0.0,
         "ll": -6.15,
-        "lonelyramanboi": 687.96,
+        "lonelyramanboi": 0.36,
         "e-kevin": -0.82
       }
     }
